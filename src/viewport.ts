@@ -56,7 +56,7 @@ export function useViewport(panMode = false) {
   }, [svg]);
 
   function start(event: PointerEvent<SVGSVGElement>) {
-    if (event.button !== 0 || pan.current || (event.target as Element).closest('.movable-module, [data-upper-kind]') && !space.current && !panMode) return;
+    if (event.button !== 0 || pan.current || (event.target as Element).closest('.movable-module, .resize-handle, [data-upper-kind]') && !space.current && !panMode) return;
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.focus();

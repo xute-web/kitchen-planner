@@ -372,14 +372,37 @@ function PlanDrawing({ plan, validation, activeOpening, modules, selected, confl
         textAnchor="middle" dominantBaseline="central">
         {short}
       </text>}
-      {selected === index && !m.model?.locked && (['left', 'right', 'top', 'bottom'] as const).map(edge => {
+      {resizeGhost?.index === index && <text x={m.width / 2} y={-38} textAnchor="middle" className="module-label">{m.width} × {m.height} мм</text>}
+    </g>; })}
+    {ghost && (() => {
+      const target = { ...modules[ghost.index], ...ghost.position };
+      const neighbors = modules.filter((_, i) => i !== ghost.index);
+      const snapped = faceRoomAtWall(plan, snapToWalls(plan, snapToNeighbors(target, neighbors)));
+      const allowed = (position: Footprint) => !moduleIssue(plan, position, neighbors);
+      const preview = allowed(snapped) ? snapped : target;
+      const blocked = !allowed(preview);
+      return <>
+        {preview.x !== target.x && <line className="snap-guide" x1={left + (preview.x < target.x ? preview.x : preview.x + preview.width) * scale}
+          x2={left + (preview.x < target.x ? preview.x : preview.x + preview.width) * scale} y1={top} y2={top + height} />}
+        {preview.y !== target.y && <line className="snap-guide" y1={top + (preview.y < target.y ? preview.y : preview.y + preview.height) * scale}
+          y2={top + (preview.y < target.y ? preview.y : preview.y + preview.height) * scale} x1={left} x2={left + width} />}
+        {outline(preview).map((part, i) =>
+        <rect key={i} className={blocked ? 'drag-ghost blocked' : 'drag-ghost'} x={left + part.x * scale} y={top + part.y * scale}
+          width={part.width * scale} height={part.height * scale} />)}
+      </>;
+    })()}
+    {modules[selected] && (['left', 'right', 'top', 'bottom'] as const).map(edge => {
+        const index = selected;
+        const box = modules[index];
+        const m = resizeGhost?.index === index ? resizeGhost.box : box;
+        if (m.model?.locked) return null;
         const horizontal = edge === 'left' || edge === 'right';
         const widthAxis = horizontal !== (m.rotation === 90 || m.rotation === 270);
         if (!(widthAxis ? m.model?.resizable.w : m.model?.resizable.d)) return null;
         const x = horizontal ? (edge === 'left' ? 0 : m.width) : m.width / 2;
         const y = horizontal ? m.height / 2 : (edge === 'top' ? 0 : m.height);
-        return <circle key={edge} className={`resize-handle ${horizontal ? 'horizontal' : 'vertical'} ${resizeGhost?.blocked ? 'blocked' : ''}`}
-          cx={x} cy={y} r={Math.max(20, 4 / scale)} strokeWidth="1.5" vectorEffect="non-scaling-stroke"
+        return <g key={edge} data-resize-edge={edge} className={`resize-handle ${horizontal ? 'horizontal' : 'vertical'} ${resizeGhost?.blocked ? 'blocked' : ''}`}
+          transform={`translate(${left + (m.x + x) * scale} ${top + (m.y + y) * scale}) scale(${scale})`}
           onPointerDown={event => {
             if (event.button !== 0 || resize.current) return;
             event.stopPropagation();
@@ -405,27 +428,11 @@ function PlanDrawing({ plan, validation, activeOpening, modules, selected, confl
             const start = resize.current;
             if (start?.pointer === event.pointerId && start.current !== start.original) onResize(index, start.current);
           }}
-          onLostPointerCapture={() => { resize.current = null; setResizeGhost(null); }} />;
+          onLostPointerCapture={() => { resize.current = null; setResizeGhost(null); }}>
+          <circle className="resize-touch-target" r={Math.min(16 / (scale * viewport.level), Math.min(m.width, m.height) * .36)} />
+          <circle r={Math.max(20, 4 / scale)} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        </g>;
       })}
-      {resizeGhost?.index === index && <text x={m.width / 2} y={-38} textAnchor="middle" className="module-label">{m.width} × {m.height} мм</text>}
-    </g>; })}
-    {ghost && (() => {
-      const target = { ...modules[ghost.index], ...ghost.position };
-      const neighbors = modules.filter((_, i) => i !== ghost.index);
-      const snapped = faceRoomAtWall(plan, snapToWalls(plan, snapToNeighbors(target, neighbors)));
-      const allowed = (position: Footprint) => !moduleIssue(plan, position, neighbors);
-      const preview = allowed(snapped) ? snapped : target;
-      const blocked = !allowed(preview);
-      return <>
-        {preview.x !== target.x && <line className="snap-guide" x1={left + (preview.x < target.x ? preview.x : preview.x + preview.width) * scale}
-          x2={left + (preview.x < target.x ? preview.x : preview.x + preview.width) * scale} y1={top} y2={top + height} />}
-        {preview.y !== target.y && <line className="snap-guide" y1={top + (preview.y < target.y ? preview.y : preview.y + preview.height) * scale}
-          y2={top + (preview.y < target.y ? preview.y : preview.y + preview.height) * scale} x1={left} x2={left + width} />}
-        {outline(preview).map((part, i) =>
-        <rect key={i} className={blocked ? 'drag-ghost blocked' : 'drag-ghost'} x={left + part.x * scale} y={top + part.y * scale}
-          width={part.width * scale} height={part.height * scale} />)}
-      </>;
-    })()}
     {upper.map((original, index) => {
       const unit = upperGhost?.index === index ? upperGhost.unit : original;
       const box = upperFootprint(plan, unit);

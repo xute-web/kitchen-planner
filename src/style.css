@@ -103,7 +103,7 @@ input[aria-invalid='true'] { border-color: #b42332; }
 .view-toolbar button:disabled { opacity: .55; }
 .view-toolbar label { display: flex; align-items: center; gap: 5px; font-size: .875rem; }
 .view-toolbar input { width: 16px; min-height: auto; margin: 0; }
-.drawing { cursor: grab; min-height: 0; }
+.drawing { cursor: grab; min-height: 0; touch-action: none; }
 .drawing.panning { cursor: grabbing; }
 .drag-ghost.blocked { fill: #ba463e; stroke: #942c25; }
 .snap-guide { stroke: #008477; stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; vector-effect: non-scaling-stroke; }
@@ -185,9 +185,14 @@ button:focus-visible, summary:focus-visible, .drawing:focus-visible { outline: 2
 .resize-handle.horizontal { cursor: ew-resize; }
 .resize-handle.vertical { cursor: ns-resize; }
 .resize-handle.blocked { cursor: not-allowed; stroke: #9c2330; }
+.resize-touch-target { display: none; fill: transparent; stroke: none; }
+@media (any-pointer: coarse) {
+  .resize-touch-target { display: block; }
+}
 .opening-zone { fill: #78a99d; fill-opacity: .18; stroke: #416f61; stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; }
 .module-properties { display: grid; gap: 8px; }
-.proposal-preview .movable-module, .proposal-preview .upper-outline, .proposal-preview .upper-hit { pointer-events: none; }
+.proposal-preview .movable-module, .proposal-preview .resize-handle,
+.proposal-preview .upper-outline, .proposal-preview .upper-hit { pointer-events: none; }
 .settings .panel-switch button { display: grid; align-content: center; gap: 3px; min-height: 57px; line-height: 1.15; }
 .panel-switch small { font-size: .72rem; font-weight: 450; opacity: .86; }
 .section-heading, .upper-item-title { display: flex; align-items: center; gap: 8px; }
